@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Experiência imersiva de scrollytelling sobre Aristóteles Ensinando no Liceu: uma caminhada em primeira pessoa até a obra-prima de Rafael Sanzio.">
+  <meta name="theme-color" content="#14120f">
+  <title>Aristóteles Ensinando no Liceu</title>
+
+  <!-- Tipografia: serifada renascentista para títulos + sans humanista para corpo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ============================================================
+       LOADER — visível até o vídeo ter metadados + buffer para seek
+       ============================================================ -->
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="loader__inner">
+      <div class="loader__mark" aria-hidden="true">Λ</div>
+      <p class="loader__label">Preparando o Liceu</p>
+      <div class="loader__bar" aria-hidden="true"><span class="loader__bar-fill" id="loaderBarFill"></span></div>
+    </div>
+  </div>
+
+  <!-- Mensagem discreta de falha de mídia (não trava a experiência) -->
+  <div class="media-notice" id="mediaNotice" hidden>
+    <p class="media-notice__text" id="mediaNoticeText"></p>
+  </div>
+
+  <!-- ============================================================
+       SEÇÃO A — .scroll-experience (contêiner alto, palco pinado)
+       ============================================================ -->
+  <main>
+    <section class="scroll-experience" id="scrollExperience">
+      <div class="stage" id="stage">
+
+        <!-- Palco visual: vídeo (scrub) + foto (crossfade final) -->
+        <div class="stage__media">
+          <video
+            class="stage__video"
+            id="scrollVideo"
+            src="assets/video.mp4"
+            muted
+            playsinline
+            webkit-playsinline
+            preload="auto"
+            disablepictureinpicture
+            disableremoteplayback
+            aria-hidden="true"
+            tabindex="-1"></video>
+
+          <!-- Mesma moldura/object-fit do vídeo: cria a ilusão de "virar quadro" -->
+          <img
+            class="stage__photo"
+            id="stagePhoto"
+            src="assets/foto.jpg"
+            alt=""
+            aria-hidden="true"
+            decoding="async">
+
+          <div class="stage__scrim" aria-hidden="true"></div>
+        </div>
+
+        <!-- Overlay narrativo: 6 blocos sincronizados por faixa de progresso -->
+        <div class="narrative" id="narrative">
+          <p class="narrative__eyebrow" aria-hidden="true">Liceu de Atenas · 335 a.C.</p>
+
+          <div class="narrative__panel">
+            <blockquote class="block" data-start="0.05" data-end="0.18">
+              <p>Bem-vindo ao Liceu de Atenas. Por volta de 335 a.C., o filósofo grego Aristóteles fundou aqui sua própria escola de pensamento.</p>
+            </blockquote>
+
+            <blockquote class="block" data-start="0.18" data-end="0.34">
+              <p>Ele ensinava caminhando entre os pórticos, discutindo lógica e natureza com seus discípulos — por isso, ficaram conhecidos como peripatéticos.</p>
+            </blockquote>
+
+            <blockquote class="block" data-start="0.34" data-end="0.50">
+              <p>Para Aristóteles, o verdadeiro conhecimento nascia da observação da natureza e do exercício da razão.</p>
+            </blockquote>
+
+            <blockquote class="block" data-start="0.50" data-end="0.66">
+              <p>Séculos depois, o mestre renascentista Rafael Sanzio eternizaria esse legado em suas pinturas, reconectando a Europa com a sabedoria clássica grega.</p>
+            </blockquote>
+
+            <blockquote class="block" data-start="0.66" data-end="0.82">
+              <p>Essa cena ecoa uma de suas obras mais célebres, onde Aristóteles surge ao lado de Platão como um dos grandes pilares da filosofia antiga.</p>
+            </blockquote>
+
+            <blockquote class="block" data-start="0.82" data-end="0.95">
+              <p>Mais que uma imagem, um símbolo: a valorização da educação, da lógica e da ética que ajudaram a moldar toda a ciência ocidental.</p>
+            </blockquote>
+          </div>
+        </div>
+
+        <!-- Indicador sutil de progresso: trilho lateral + pontos por bloco -->
+        <div class="progress" id="progress" aria-hidden="true">
+          <div class="progress__rail"><span class="progress__fill" id="progressFill"></span></div>
+          <ul class="progress__dots" id="progressDots">
+            <li class="progress__dot"></li>
+            <li class="progress__dot"></li>
+            <li class="progress__dot"></li>
+            <li class="progress__dot"></li>
+            <li class="progress__dot"></li>
+            <li class="progress__dot"></li>
+          </ul>
+        </div>
+
+        <div class="scroll-hint" id="scrollHint" aria-hidden="true">
+          <span>role para caminhar</span>
+          <span class="scroll-hint__line"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SEÇÃO B — .climax-reveal (fluxo normal, 100vh)
+         ============================================================ -->
+    <section class="climax-reveal" id="climaxReveal">
+      <img class="climax__bg" id="climaxBg" src="assets/foto.jpg" alt="Aristóteles ensinando no Liceu, cena inspirada na obra de Rafael Sanzio" decoding="async">
+      <div class="climax__vignette" id="climaxVignette" aria-hidden="true"></div>
+      <div class="climax__grain" aria-hidden="true"></div>
+
+      <div class="climax__panel">
+        <h1 class="climax__title" id="climaxTitle">
+          <span class="word">Aristóteles</span>
+          <span class="word">Ensinando</span>
+          <span class="word">no</span>
+          <span class="word">Liceu</span>
+        </h1>
+
+        <span class="climax__divider" id="climaxDivider" aria-hidden="true"></span>
+
+        <p class="climax__subtitle" id="climaxSubtitle">
+          Inspirado na obra-prima de Rafael Sanzio e no legado do Liceu de Atenas
+        </p>
+
+        <ul class="climax__list" id="climaxList">
+          <li>Representa a valorização da filosofia e da educação.</li>
+          <li>Mostra Aristóteles como professor e fundador do Liceu.</li>
+          <li>Destaca a influência do pensamento aristotélico na ciência, na lógica e na ética.</li>
+          <li>Reflete o interesse do Renascimento em recuperar os conhecimentos da Grécia Antiga.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- GSAP + ScrollTrigger via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,571 @@
+/* ==========================================================================
+   ARISTÓTELES ENSINANDO NO LICEU — folha de estilo única
+   Direção de arte: mármore/marfim, obsidiana e dourado antigo.
+   Regra de performance: apenas transform/opacity são animados.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. TOKENS (:root)
+   -------------------------------------------------------------------------- */
+:root {
+  /* Paleta */
+  --c-marble:        #f4f1ea;
+  --c-marble-dim:    #d9d3c6;
+  --c-obsidian:      #14120f;
+  --c-obsidian-soft: #1d1a15;
+  --c-gold:          #b8944f;
+  --c-gold-light:    #d8bd83;
+
+  /* Superfícies translúcidas sobre o vídeo */
+  --surface-panel:   rgba(20, 18, 15, 0.55);
+  --surface-border:  rgba(184, 148, 79, 0.28);
+
+  /* Tipografia */
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+
+  /* Escala fluida */
+  --fs-narrative: clamp(1.05rem, 0.72rem + 1.45vw, 1.75rem);
+  --fs-title:     clamp(2.6rem, 1.35rem + 5.4vw, 6.5rem);
+  --fs-subtitle:  clamp(0.95rem, 0.74rem + 0.9vw, 1.35rem);
+  --fs-list:      clamp(0.88rem, 0.76rem + 0.5vw, 1.06rem);
+  --fs-micro:     clamp(0.62rem, 0.56rem + 0.28vw, 0.78rem);
+
+  /* Espaçamento */
+  --sp-xs: 0.5rem;
+  --sp-sm: 0.875rem;
+  --sp-md: 1.5rem;
+  --sp-lg: 2.5rem;
+  --sp-xl: clamp(1.5rem, 4vw, 5rem);
+
+  /* Movimento */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-text: 700ms;
+
+  /* Camadas */
+  --z-stage: 1;
+  --z-overlay: 5;
+  --z-ui: 8;
+  --z-loader: 50;
+}
+
+/* --------------------------------------------------------------------------
+   2. RESET / BASE
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  /* scroll-behavior fica em "auto" de propósito: o scrub do ScrollTrigger
+     depende de um scroll linear e previsível. */
+  background-color: var(--c-obsidian);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 300;
+  color: var(--c-marble);
+  background-color: var(--c-obsidian);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+img, video { display: block; max-width: 100%; }
+
+p, h1, blockquote, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+
+::selection { background: var(--c-gold); color: var(--c-obsidian); }
+
+/* --------------------------------------------------------------------------
+   3. LOADER
+   -------------------------------------------------------------------------- */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-loader);
+  display: grid;
+  place-items: center;
+  background: var(--c-obsidian);
+  opacity: 1;
+  transition: opacity 800ms var(--ease-out);
+  will-change: opacity;
+}
+
+.loader.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader__inner { text-align: center; }
+
+.loader__mark {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  color: var(--c-gold);
+  line-height: 1;
+  margin-bottom: var(--sp-md);
+  animation: loaderPulse 2.4s ease-in-out infinite;
+}
+
+.loader__label {
+  font-size: var(--fs-micro);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--c-marble-dim);
+  margin-bottom: var(--sp-md);
+}
+
+.loader__bar {
+  width: clamp(140px, 26vw, 260px);
+  height: 1px;
+  background: rgba(244, 241, 234, 0.16);
+  overflow: hidden;
+}
+
+.loader__bar-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--c-gold);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 400ms linear;
+}
+
+@keyframes loaderPulse {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   4. AVISO DISCRETO DE FALHA DE MÍDIA
+   -------------------------------------------------------------------------- */
+.media-notice {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(1rem, 3vw, 2rem);
+  transform: translateX(-50%);
+  z-index: var(--z-ui);
+  max-width: min(90vw, 40rem);
+  padding: 0.65rem 1.15rem;
+  border: 1px solid var(--surface-border);
+  background: rgba(20, 18, 15, 0.82);
+  pointer-events: none;
+}
+
+.media-notice[hidden] { display: none; }
+
+.media-notice__text {
+  font-size: var(--fs-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-marble-dim);
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   5. SEÇÃO A — .scroll-experience
+   -------------------------------------------------------------------------- */
+.scroll-experience {
+  /* Contêiner alto = granularidade fina de scrub.
+     A altura é reajustada por gsap.matchMedia() no script.js. */
+  position: relative;
+  height: 600vh;
+}
+
+.stage {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--c-obsidian);
+}
+
+/* --- Palco de mídia: vídeo e foto compartilham exatamente o mesmo box --- */
+.stage__media {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-stage);
+}
+
+.stage__video,
+.stage__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+.stage__video {
+  opacity: 1;
+  /* Sem filtros CSS aqui: blur/drop-shadow sobre o vídeo destroem o scrub. */
+  will-change: opacity;
+}
+
+.stage__photo {
+  opacity: 0; /* revelada no crossfade final, também controlado pelo scroll */
+  will-change: opacity;
+}
+
+/* Scrim garante contraste do texto sobre qualquer frame do vídeo */
+.stage__scrim {
+  position: absolute;
+  inset: 0;
+  /* Gradiente invertido: o texto agora vive no topo, então é ali que
+     precisamos de mais densidade para garantir contraste. A base mantém
+     um véu leve para a dica de rolagem e a barra de progresso. */
+  background: linear-gradient(
+    to bottom,
+    rgba(20, 18, 15, 0.82) 0%,
+    rgba(20, 18, 15, 0.30) 46%,
+    rgba(20, 18, 15, 0.48) 100%
+  );
+  pointer-events: none;
+}
+
+/* --- Overlay narrativo (ancorado no canto SUPERIOR esquerdo) --- */
+.narrative {
+  position: absolute;
+  z-index: var(--z-overlay);
+  left: var(--sp-xl);
+  top: clamp(2.5rem, 8vh, 6rem);
+  width: min(46ch, 44vw);
+  pointer-events: none;
+}
+
+.narrative__eyebrow {
+  font-size: var(--fs-micro);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--c-gold-light);
+  margin-bottom: var(--sp-sm);
+  opacity: 0.85;
+}
+
+/* Os 6 blocos ocupam a MESMA célula de grid, um sobre o outro. Duas
+   consequências: o painel passa a ter exatamente a altura do bloco mais
+   longo (nenhum texto vaza da moldura, como acontecia com position:absolute
+   + min-height fixo), e essa altura não muda na troca de bloco — ou seja,
+   continua sem reflow algum durante o scrub. */
+.narrative__panel {
+  display: grid;
+  grid-template-areas: "narrativa";
+  padding: var(--sp-md) var(--sp-md) var(--sp-md) calc(var(--sp-md) + 4px);
+  border-left: 2px solid var(--c-gold);
+  background: var(--surface-panel);
+  /* backdrop-filter leve e em área pequena: aceitável, sem blur pesado. */
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.block {
+  grid-area: narrativa;
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity var(--dur-text) var(--ease-out),
+    transform var(--dur-text) var(--ease-out);
+  pointer-events: none;
+}
+
+.block.is-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.block p {
+  font-family: var(--font-display);
+  font-size: var(--fs-narrative);
+  font-weight: 300;
+  line-height: 1.42;
+  color: var(--c-marble);
+  text-wrap: pretty;
+}
+
+/* --- Indicador sutil de progresso --- */
+.progress {
+  position: absolute;
+  z-index: var(--z-ui);
+  right: clamp(1rem, 2.4vw, 2.25rem);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.progress__rail {
+  position: relative;
+  width: 1px;
+  height: clamp(120px, 26vh, 220px);
+  background: rgba(244, 241, 234, 0.2);
+  overflow: hidden;
+}
+
+.progress__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--c-gold);
+  transform: scaleY(0);
+  transform-origin: top center;
+  will-change: transform;
+}
+
+.progress__dots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.progress__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(244, 241, 234, 0.22);
+  transform: scale(1);
+  transition: background 400ms var(--ease-out), transform 400ms var(--ease-out);
+}
+
+.progress__dot.is-active {
+  background: var(--c-gold);
+  transform: scale(1.6);
+}
+
+/* --- Dica inicial de scroll --- */
+.scroll-hint {
+  position: absolute;
+  z-index: var(--z-ui);
+  left: 50%;
+  bottom: clamp(1rem, 2.6vh, 2rem);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--c-marble-dim);
+  opacity: 1;
+  transition: opacity 600ms var(--ease-out);
+  pointer-events: none;
+}
+
+.scroll-hint.is-hidden { opacity: 0; }
+
+.scroll-hint__line {
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(to bottom, var(--c-gold), transparent);
+}
+
+/* --------------------------------------------------------------------------
+   6. SEÇÃO B — .climax-reveal
+   -------------------------------------------------------------------------- */
+.climax-reveal {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 40rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background: var(--c-obsidian);
+}
+
+.climax__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  opacity: 0;
+  transform: scale(1.08);
+  will-change: transform, opacity;
+}
+
+.climax__vignette {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 62% 45%, rgba(20, 18, 15, 0) 24%, rgba(20, 18, 15, 0.72) 88%),
+    linear-gradient(to right, rgba(20, 18, 15, 0.88) 0%, rgba(20, 18, 15, 0.42) 46%, rgba(20, 18, 15, 0.1) 100%);
+  pointer-events: none;
+}
+
+/* Grão sutil de "pintura antiga" — SVG inline, sem custo de rede */
+.climax__grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.13;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+.climax__panel {
+  position: relative;
+  z-index: 2;
+  padding: var(--sp-xl);
+  max-width: min(62ch, 92vw);
+}
+
+.climax__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  color: var(--c-marble);
+  margin-bottom: var(--sp-md);
+}
+
+/* Cada palavra é um bloco animável independente (stagger de entrada) */
+.climax__title .word {
+  display: inline-block;
+  vertical-align: bottom;
+  margin-right: 0.24em;
+  opacity: 0;
+  transform: translate3d(0, 0.5em, 0);
+  will-change: transform, opacity;
+}
+
+.climax__divider {
+  display: block;
+  height: 1px;
+  width: clamp(6rem, 22vw, 14rem);
+  background: linear-gradient(to right, var(--c-gold), rgba(184, 148, 79, 0.05));
+  transform: scaleX(0);
+  transform-origin: left center;
+  margin-bottom: var(--sp-md);
+  will-change: transform;
+}
+
+.climax__subtitle {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--fs-subtitle);
+  line-height: 1.5;
+  color: var(--c-gold-light);
+  margin-bottom: var(--sp-lg);
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  max-width: 40ch;
+}
+
+.climax__list {
+  display: grid;
+  gap: var(--sp-sm);
+  max-width: 52ch;
+}
+
+.climax__list li {
+  position: relative;
+  padding-left: 1.6rem;
+  font-size: var(--fs-list);
+  line-height: 1.62;
+  color: var(--c-marble-dim);
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  text-wrap: pretty;
+}
+
+.climax__list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 0.7rem;
+  height: 1px;
+  background: var(--c-gold);
+}
+
+/* --------------------------------------------------------------------------
+   7. RESPONSIVIDADE
+   -------------------------------------------------------------------------- */
+@media (max-width: 1440px) {
+  .narrative { width: min(44ch, 50vw); }
+}
+
+@media (max-width: 1024px) {
+  .narrative {
+    width: min(42ch, 62vw);
+    left: clamp(1.25rem, 4vw, 3rem);
+  }
+  .climax__panel { padding: clamp(1.5rem, 5vw, 3.5rem); }
+}
+
+@media (max-width: 768px) {
+  /* No mobile o texto ocupa a base inteira da tela */
+  .narrative {
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+    top: clamp(1.5rem, 5vh, 3rem);
+  }
+
+  .progress {
+    top: auto;
+    bottom: 1.1rem;
+    right: 50%;
+    transform: translateX(50%);
+    flex-direction: row-reverse;
+  }
+  .progress__rail {
+    width: clamp(90px, 34vw, 160px);
+    height: 1px;
+  }
+  /* No trilho horizontal o preenchimento cresce da esquerda para a direita */
+  .progress__fill {
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+  .progress__dots { flex-direction: row; }
+
+  .scroll-hint { display: none; }
+
+  .climax-reveal { min-height: 34rem; }
+  .climax__vignette {
+    background:
+      radial-gradient(ellipse at 50% 40%, rgba(20, 18, 15, 0) 18%, rgba(20, 18, 15, 0.7) 92%),
+      linear-gradient(to top, rgba(20, 18, 15, 0.92) 0%, rgba(20, 18, 15, 0.5) 55%, rgba(20, 18, 15, 0.25) 100%);
+  }
+}
+
+@media (max-width: 480px) {
+  .narrative__eyebrow { letter-spacing: 0.3em; }
+  .narrative__panel { padding: 1rem 1rem 1rem calc(1rem + 4px); }
+  .climax__title .word { margin-right: 0.18em; }
+}
+
+/* Celular deitado: compacta o painel narrativo */
+@media (max-height: 480px) and (orientation: landscape) {
+  .narrative { top: 1rem; width: min(40ch, 52vw); }
+  .scroll-hint { display: none; }
+}
+
+/* --------------------------------------------------------------------------
+   8. PREFERS-REDUCED-MOTION
+   Mantém legibilidade e o avanço do vídeo; corta o movimento supérfluo.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .block,
+  .loader,
+  .scroll-hint,
+  .progress__dot {
+    transition-duration: 1ms !important;
+  }
+  .block { transform: none !important; }
+  .loader__mark { animation: none; }
+  .climax__bg { transform: none; }
+  .climax__grain { display: none; }
+}
