@@ -47,6 +47,23 @@
   // Tempo máximo de espera pelo vídeo antes de liberar a experiência mesmo assim.
   var LOADER_TIMEOUT = 9000;
 
+  // --- Transição Seção A → Seção B ------------------------------------
+  // Quando o vídeo termina (progresso 1), ainda resta uma "cauda" de rolagem
+  // de uma viewport inteira até a Seção B encostar no topo. Percorrer essa
+  // cauda à mão é o trecho morto da experiência: nada mais se move, só uma
+  // faixa escura subindo. SNAP_TRIGGER_RATIO é a fração da viewport que o
+  // usuário precisa rolar depois do fim do vídeo para a página assumir o
+  // comando e cobrir o resto do caminho de uma vez.
+  var SNAP_TRIGGER_RATIO = 0.10;
+
+  // Duração do salto assistido. Curto o bastante para ler como "corte",
+  // longo o bastante para o olho acompanhar para onde a página foi.
+  var SNAP_DURATION = 0.75;
+
+  // Folga mínima (px) que ainda precisa faltar até a Seção B para valer o
+  // salto. Abaixo disso o usuário já chegou lá por conta própria.
+  var SNAP_MIN_DISTANCE = 24;
+
   /* ----------------------------------------------------------------------
      ESTADO COMPARTILHADO (escrito pelo ScrollTrigger, lido pelo ticker)
      ---------------------------------------------------------------------- */
@@ -64,7 +81,8 @@
     lastFade: -1,         // último valor aplicado no crossfade
     lastRailScale: -1,    // último valor aplicado na barra de progresso
     progressAxis: 'Y',    // eixo da barra de progresso (Y no desktop, X no mobile)
-    hintHidden: false
+    hintHidden: false,
+    snapping: false      // salto assistido A → B em andamento
   };
 
   var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -86,6 +104,8 @@
     }
 
     gsap.registerPlugin(ScrollTrigger);
+    // ScrollToPlugin é opcional: sem ele o salto A → B cai no scroll suave nativo.
+    if (window.ScrollToPlugin) gsap.registerPlugin(ScrollToPlugin);
 
     // normalizeScroll SÓ em dispositivos de toque. Ele existe para domar o
     // scroll inercial do iOS/Android e o vaivém da barra de endereço; no
@@ -311,6 +331,7 @@
   function startExperience() {
     initVideoScrub();
     initClimaxReveal();
+    initSectionSnap();
     ScrollTrigger.refresh();
   }
 
@@ -572,6 +593,109 @@
       .to(subtitle, { opacity: 1, y: 0, duration: 0.8 }, '-=0.55')
       // 5. Itens da lista de importância, com stagger
       .to(listItems, { opacity: 1, y: 0, duration: 0.7, stagger: 0.14 }, '-=0.4');
+  }
+
+  /* ======================================================================
+     TRANSIÇÃO A → B — salto assistido para o clímax
+     ====================================================================== */
+
+  /**
+   * initSectionSnap() — assim que o usuário rola um pouco além do fim do
+   * vídeo, a página leva sozinha até a Seção B, em vez de obrigá-lo a
+   * atravessar a viewport restante no braço.
+   *
+   * O gatilho é um ScrollTrigger próprio (não pinado, sem scrub): ele apenas
+   * observa a .climax-reveal cruzando a linha "fundo da viewport menos
+   * SNAP_TRIGGER_RATIO" e dispara o tween. Como o pin da Seção A já terminou
+   * nesse ponto, o salto não disputa layout com o palco.
+   *
+   * O controle continua sendo do usuário: qualquer empurrão contrário
+   * (roda para cima, novo toque, tecla) mata o tween na hora.
+   */
+  function initSectionSnap() {
+    if (!dom.climax) return;
+
+    var snapTween = null;
+
+    // Guarda de armamento: o navegador restaura a posição de scroll ao
+    // recarregar a página, e um refresh() com a rolagem já dentro da faixa
+    // dispararia onEnter — a experiência começaria dando um pulo sozinha.
+    var armed = false;
+    setTimeout(function () { armed = true; }, 600);
+
+    function onUserOverride(e) {
+      // A inércia do próprio gesto que disparou o salto vem para baixo e não
+      // deve cancelá-lo; só cedemos o controle a quem empurra contra.
+      if (e && e.type === 'wheel' && e.deltaY >= 0) return;
+      if (snapTween) snapTween.kill();
+      release();
+    }
+
+    function listen() {
+      window.addEventListener('wheel', onUserOverride, { passive: true });
+      window.addEventListener('touchstart', onUserOverride, { passive: true });
+      window.addEventListener('keydown', onUserOverride);
+    }
+
+    function release() {
+      snapTween = null;
+      state.snapping = false;
+      window.removeEventListener('wheel', onUserOverride);
+      window.removeEventListener('touchstart', onUserOverride);
+      window.removeEventListener('keydown', onUserOverride);
+    }
+
+    function snapToClimax() {
+      if (!armed || state.snapping) return;
+
+      var target = Math.round(dom.climax.getBoundingClientRect().top + window.pageYOffset);
+      if (target - window.pageYOffset < SNAP_MIN_DISTANCE) return;
+
+      state.snapping = true;
+
+      // Com movimento reduzido, entregamos o destino sem a viagem.
+      if (prefersReducedMotion) {
+        window.scrollTo(0, target);
+        release();
+        return;
+      }
+
+      // Sem o ScrollToPlugin (CDN parcial), o scroll suave nativo faz o papel.
+      if (!window.ScrollToPlugin) {
+        if ('scrollBehavior' in document.documentElement.style) {
+          window.scrollTo({ top: target, behavior: 'smooth' });
+        } else {
+          window.scrollTo(0, target);
+        }
+        setTimeout(release, SNAP_DURATION * 1000 + 200);
+        return;
+      }
+
+      listen();
+      snapTween = gsap.to(window, {
+        duration: SNAP_DURATION,
+        ease: 'power2.inOut',
+        // autoKill: false — quem cancela é o onUserOverride, que sabe
+        // distinguir intenção de inércia. O autoKill do plugin mataria o
+        // tween com a própria inércia do gesto que o disparou.
+        scrollTo: { y: target, autoKill: false },
+        overwrite: 'auto',
+        onComplete: release,
+        onInterrupt: release
+      });
+    }
+
+    ScrollTrigger.create({
+      id: 'sectionSnap',
+      trigger: '.climax-reveal',
+      // Função em vez de string: a faixa é recalculada a cada refresh, então
+      // acompanha mudanças de altura da viewport (barra de endereço no mobile).
+      start: function () {
+        return 'top bottom-=' + Math.round(window.innerHeight * SNAP_TRIGGER_RATIO);
+      },
+      end: 'top top',
+      onEnter: snapToClimax
+    });
   }
 
   /* ======================================================================
